@@ -1,8 +1,14 @@
 {
   "name": "dsh-placeholder-roast",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.1.1",
   "description": "Turns the empty DSH composer hint into a cheeky one-line roast of the previous reply.",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "placeholder",
+    "roast"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sisishiliumiao/dsh-placeholder-roast.git"
@@ -27,7 +33,7 @@
     "README.md"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "^0.3.0-rc.5 || ^0.4.0-rc.1"
   },
   "dsh": {
     "bundle": {

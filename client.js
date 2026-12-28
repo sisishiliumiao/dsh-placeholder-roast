@@ -18,8 +18,6 @@ window.__ModuleLoader__.load({
       '这次先不损了，你说。',
       '好，话筒递给你。',
     ]
-    const EMPTY_NODES = []
-
     const NATIVE = {
       default: '发消息或创建任务, / 调用指令, @ 文件或对话',
       hero: '描述你想要构建的内容, / 调用指令, @ 文件或对话',
@@ -130,8 +128,8 @@ window.__ModuleLoader__.load({
         .trim()
     }
 
-    /** Pick the latest finalized assistant text and the user turn that led to it. */
-    function latestExchange(nodes) {
+    /** Pick the latest finalized assistant text and the user turn that led to it (0.3 snapshot). */
+    function latestExchangeFromLegacy(nodes) {
       if (!Array.isArray(nodes)) return null
       let assistantIndex = -1
       let assistantText = ''
@@ -162,6 +160,65 @@ window.__ModuleLoader__.load({
       return { key, assistantText, userText }
     }
 
+    /** Pick the latest finalized assistant text from the 0.4 ChatSnapshot node store. */
+    function latestExchangeFromChat(snapshot) {
+      const order = snapshot.order
+      if (!Array.isArray(order) || !snapshot.nodes || typeof snapshot.nodes.get !== 'function') return null
+      let assistantIndex = -1
+      let assistantNode = null
+      let assistantText = ''
+      for (let i = order.length - 1; i >= 0; i--) {
+        const node = snapshot.nodes.get(order[i])
+        if (!node || node.kind !== 'assistant-step' || !node.data) continue
+        if (node.data.status === 'running') continue
+        const text = textFromAssistantBlocks(node.data.blocks ?? node.data.finalNode?.blocks)
+        if (!text) continue
+        assistantIndex = i
+        assistantNode = node
+        assistantText = text
+        break
+      }
+      if (assistantIndex < 0) return null
+
+      let userText = ''
+      for (let i = assistantIndex - 1; i >= 0; i--) {
+        const node = snapshot.nodes.get(order[i])
+        if (!node || (node.kind !== 'user' && node.kind !== 'steering')) continue
+        const text = textFromContent(node.data && node.data.content)
+        if (text) {
+          userText = text
+          break
+        }
+      }
+
+      return {
+        key: `k:${assistantNode.key}`,
+        assistantText,
+        userText,
+      }
+    }
+
+    /** Accept both the 0.3 legacy slice and the 0.4 node-store snapshot shape. */
+    function latestExchange(snapshot) {
+      if (!snapshot || typeof snapshot !== 'object') return null
+      if (snapshot.legacy && Array.isArray(snapshot.legacy.nodes)) {
+        return latestExchangeFromLegacy(snapshot.legacy.nodes)
+      }
+      return latestExchangeFromChat(snapshot)
+    }
+
+    function hasUserMessage(snapshot) {
+      if (!snapshot || typeof snapshot !== 'object') return false
+      if (snapshot.legacy && Array.isArray(snapshot.legacy.nodes)) {
+        return snapshot.legacy.nodes.some(node => node && (node.kind === 'user' || node.kind === 'steering'))
+      }
+      if (!Array.isArray(snapshot.order) || !snapshot.nodes || typeof snapshot.nodes.get !== 'function') return false
+      return snapshot.order.some(key => {
+        const node = snapshot.nodes.get(key)
+        return node && (node.kind === 'user' || node.kind === 'steering')
+      })
+    }
+
     function nativeText(translate, name) {
       const fallback = NATIVE[name] ?? NATIVE.default
       if (typeof translate !== 'function') return fallback
@@ -175,7 +232,7 @@ window.__ModuleLoader__.load({
 
     function RoastPlaceholder(props) {
       const { sessionId, useChat, useSessionStatus, useProjection, connection, translate } = props
-      const nodes = useChat(snapshot => snapshot.legacy.nodes) ?? EMPTY_NODES
+      const chat = useChat(snapshot => snapshot) ?? null
       const running = useSessionStatus(status => {
         const entry = status.get(sessionId)
         return entry ? entry.running : undefined
@@ -184,7 +241,8 @@ window.__ModuleLoader__.load({
         plan !== undefined && (plan.pending ? !plan.active : plan.active)
       ))
 
-      const latest = React.useMemo(() => latestExchange(nodes), [nodes])
+      const latest = React.useMemo(() => latestExchange(chat), [chat])
+      const hasUser = React.useMemo(() => hasUserMessage(chat), [chat])
       const [answer, setAnswer] = React.useState(null)
 
       React.useEffect(() => {
@@ -241,8 +299,7 @@ window.__ModuleLoader__.load({
 
       if (planActive === true) return nativeText(translate, 'plan')
       if (!latest) {
-        const hasUserMessage = nodes.some(node => node && (node.kind === 'user' || node.kind === 'steering'))
-        return nativeText(translate, hasUserMessage ? 'default' : 'hero')
+        return nativeText(translate, hasUser ? 'default' : 'hero')
       }
       if (running === true) return nativeText(translate, 'default')
 

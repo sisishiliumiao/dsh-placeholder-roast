@@ -73,4 +73,4 @@ config:
 - 这是给中文吐槽写的展示：生成的人设和提示词是中文的，英文界面下标题等其他界面文案会本地化，吐槽本身仍是中文。
 - 输入框带文字/附件、不可输入或正在使用排队插话提示时，DSH 自己不会渲染这个 slot；插件不会改写这些规则。
 - 生成的句子偶尔会不中听或没接住梗。可以关掉插件；当前没有单独的「重摇一句」按钮。
-- 仅支持 DSH Web / Desktop 这套包含 `conversation.input.placeholder` 的界面（首次验证版本为 0.3.0-rc.5）。
+- 仅支持 DSH Web / Desktop 这套包含 `conversation.input.placeholder` 的界面（已验证 0.3.0-rc.5 和 0.4.0-rc.1）。
