@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Placeholder roast",
+    "description": "Turns the gray composer hint into a cheeky one-line roast of the previous reply. Open this plugin on the Plugins page to write a custom persona (or restore the built-in default) directly in the Persona box; the persona config works too. A small model reads only the latest user message and assistant reply (clipped), adding one small model request per reply; results are cached in Host memory. The hint hides as soon as you type. Turn the plugin off to restore the native placeholder."
+  }
+}

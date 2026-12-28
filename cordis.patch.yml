@@ -1,0 +1,5 @@
+- insert:
+    - id: dsh-placeholder-roast
+      name: dsh-placeholder-roast
+      config:
+        maxChars: 28
