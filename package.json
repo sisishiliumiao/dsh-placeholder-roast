@@ -1,6 +1,6 @@
 {
   "name": "dsh-placeholder-roast",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Turns the empty DSH composer hint into a cheeky one-line roast of the previous reply.",
   "keywords": [
     "dsh-plugin",
