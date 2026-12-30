@@ -324,7 +324,7 @@ export function apply(ctx, rawConfig) {
     return task
   }
 
-  ctx.connection.rpc.handle(CHANNEL, async (method, payload, signal, peer) => {
+  const handleRpc = async (method, payload, signal, peer) => {
     try {
       if (!peer || peer.principal?.kind !== 'owner') {
         return failure('placeholder-roast/forbidden', '这个功能只对当前桌面的所有者开放。')
@@ -394,6 +394,24 @@ export function apply(ctx, rawConfig) {
       const message = error instanceof Error ? error.message : String(error)
       ctx.logger?.warn?.(`[placeholder-roast] RPC 失败：${message}`)
       return failure('placeholder-roast/failed', message)
+    }
+  }
+
+  // Since 0.4.0-rc.2 the Connection RPC registry checks that its owning
+  // context can see WebServer. Inject it here (rather than as a top-level
+  // requirement) so a missing or renamed service only disables RPC and
+  // leaves the native/fallback placeholder working.
+  ctx.inject(['connection', 'webServer'], (scope) => {
+    try {
+      const rpc = scope.connection && scope.connection.rpc
+      if (!rpc || typeof rpc.handle !== 'function') {
+        ctx.logger?.warn?.('[placeholder-roast] 当前 DSH 没有 connection.rpc.handle，跳过 RPC 注册；占位符将使用兜底句。')
+        return
+      }
+      rpc.handle(CHANNEL, handleRpc)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      ctx.logger?.warn?.(`[placeholder-roast] 注册 RPC 失败，占位符将使用兜底句：${message}`)
     }
   })
 }

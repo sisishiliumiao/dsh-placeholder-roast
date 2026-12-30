@@ -122,7 +122,7 @@ window.__ModuleLoader__.load({
     function textFromAssistantBlocks(blocks) {
       if (!Array.isArray(blocks)) return ''
       return blocks
-        .filter(block => block && block.kind === 'text' && typeof block.text === 'string')
+        .filter(block => block && (block.kind === 'text' || block.type === 'text') && typeof block.text === 'string')
         .map(block => block.text)
         .join('\n')
         .trim()
@@ -201,22 +201,31 @@ window.__ModuleLoader__.load({
     /** Accept both the 0.3 legacy slice and the 0.4 node-store snapshot shape. */
     function latestExchange(snapshot) {
       if (!snapshot || typeof snapshot !== 'object') return null
-      if (snapshot.legacy && Array.isArray(snapshot.legacy.nodes)) {
-        return latestExchangeFromLegacy(snapshot.legacy.nodes)
+      try {
+        if (snapshot.legacy && Array.isArray(snapshot.legacy.nodes)) {
+          return latestExchangeFromLegacy(snapshot.legacy.nodes)
+        }
+        return latestExchangeFromChat(snapshot)
+      } catch {
+        // A future snapshot shape must not crash the composer slot.
+        return null
       }
-      return latestExchangeFromChat(snapshot)
     }
 
     function hasUserMessage(snapshot) {
       if (!snapshot || typeof snapshot !== 'object') return false
-      if (snapshot.legacy && Array.isArray(snapshot.legacy.nodes)) {
-        return snapshot.legacy.nodes.some(node => node && (node.kind === 'user' || node.kind === 'steering'))
+      try {
+        if (snapshot.legacy && Array.isArray(snapshot.legacy.nodes)) {
+          return snapshot.legacy.nodes.some(node => node && (node.kind === 'user' || node.kind === 'steering'))
+        }
+        if (!Array.isArray(snapshot.order) || !snapshot.nodes || typeof snapshot.nodes.get !== 'function') return false
+        return snapshot.order.some(key => {
+          const node = snapshot.nodes.get(key)
+          return node && (node.kind === 'user' || node.kind === 'steering')
+        })
+      } catch {
+        return false
       }
-      if (!Array.isArray(snapshot.order) || !snapshot.nodes || typeof snapshot.nodes.get !== 'function') return false
-      return snapshot.order.some(key => {
-        const node = snapshot.nodes.get(key)
-        return node && (node.kind === 'user' || node.kind === 'steering')
-      })
     }
 
     function nativeText(translate, name) {
