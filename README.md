@@ -1,5 +1,7 @@
 # 输入框吐槽
 
+[![npm version](https://img.shields.io/npm/v/dsh-placeholder-roast?label=npm)](https://www.npmjs.com/package/dsh-placeholder-roast) [![npm downloads](https://img.shields.io/npm/dw/dsh-placeholder-roast?label=weekly%20downloads)](https://www.npmjs.com/package/dsh-placeholder-roast)
+
 把 DSH 输入框原本的灰色占位提示，换成你本人看完上一条回复后，当场对助手说的一句吐槽——不是任务总结，也不是战报。只有输入框为空、当前空闲的时候才会出现；一开始打字就自然藏回去。
 
 > 助手只改了三行，却回了一大篇 →「我靠，输出啥输出了这么多，只改了三行不要浪费我的token啊」
